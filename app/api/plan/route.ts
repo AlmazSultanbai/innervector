@@ -3,6 +3,9 @@ import { NextRequest, NextResponse } from 'next/server';
 import { AI_MODEL, NO_THINKING, firstText } from '@/lib/aiModel';
 import { PlanResult } from '@/lib/types';
 
+// Long 30-day plan generation — give it the same ceiling as the other AI routes
+export const maxDuration = 300;
+
 const client = new Anthropic();
 
 export async function POST(req: NextRequest) {
@@ -86,7 +89,8 @@ Rules:
 
     const message = await client.messages.create({
       model: AI_MODEL,
-      max_tokens: 8192,
+      // Sonnet 5.5 tokenizer uses ~30% more tokens for the same text — 8192 truncated the plan JSON
+      max_tokens: 16000,
       thinking: NO_THINKING,
       system: 'You are a master transformation coach and storyteller. You write like a novelist who happens to know CliftonStrengths deeply. Every task you design feels personal, vivid, and impossible to ignore. You never write generic advice. Always respond with valid JSON only — no markdown fences, no extra text.',
       messages: [{ role: 'user', content: prompt }],

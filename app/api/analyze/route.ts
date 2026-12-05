@@ -192,7 +192,8 @@ Rules:${hasLesser ? `
 
     const message = await client.messages.create({
       model: AI_MODEL,
-      max_tokens: 8192,
+      // Sonnet 5.5 tokenizer uses ~30% more tokens for the same text — 8192 truncated the plan JSON
+      max_tokens: 16000,
       thinking: NO_THINKING,
       system: 'You are a Gallup-certified CliftonStrengths Master Coach. You give deeply personalized, non-generic strength analysis. Always respond with valid JSON only — no markdown fences, no text before or after the JSON object.',
       messages: [{ role: 'user', content: prompt }],
