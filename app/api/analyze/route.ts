@@ -1,5 +1,6 @@
 import Anthropic from '@anthropic-ai/sdk';
 import { NextRequest, NextResponse } from 'next/server';
+import { AI_MODEL, NO_THINKING, firstText } from '@/lib/aiModel';
 import { createClient } from '@supabase/supabase-js';
 import { AnalysisResult } from '@/lib/types';
 import { saveAnalysis } from '@/lib/supabase';
@@ -190,19 +191,20 @@ Rules:${hasLesser ? `
 - Every insight must reference the actual strength names provided`;
 
     const message = await client.messages.create({
-      model: 'claude-sonnet-4-6',
+      model: AI_MODEL,
       max_tokens: 8192,
+      thinking: NO_THINKING,
       system: 'You are a Gallup-certified CliftonStrengths Master Coach. You give deeply personalized, non-generic strength analysis. Always respond with valid JSON only — no markdown fences, no text before or after the JSON object.',
       messages: [{ role: 'user', content: prompt }],
     });
 
-    const content = message.content[0];
-    if (content.type !== 'text') {
+    const text = firstText(message.content);
+    if (text === null) {
       return NextResponse.json({ error: 'Unexpected response type' }, { status: 500 });
     }
 
     // Strip any accidental markdown fences before parsing
-    const cleaned = content.text.trim().replace(/^```json\s*/i, '').replace(/^```\s*/i, '').replace(/\s*```$/i, '');
+    const cleaned = text.trim().replace(/^```json\s*/i, '').replace(/^```\s*/i, '').replace(/\s*```$/i, '');
     const result: AnalysisResult = JSON.parse(cleaned);
 
     // Generate unique share token for client link

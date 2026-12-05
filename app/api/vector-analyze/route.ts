@@ -1,5 +1,6 @@
 import Anthropic from '@anthropic-ai/sdk';
 import { NextRequest, NextResponse } from 'next/server';
+import { AI_MODEL } from '@/lib/aiModel'
 import { createClient } from '@supabase/supabase-js';
 
 export const maxDuration = 300;
@@ -274,9 +275,9 @@ Rules:
 - Every insight must feel personal and non-generic`
 
     const message = await client.messages.create({
-      model: 'claude-sonnet-5',
-      // Sonnet 5 runs adaptive thinking by default; thinking tokens count
-      // toward max_tokens, so leave headroom above the ~6K JSON payload.
+      model: AI_MODEL,
+      // Adaptive thinking stays on here (default) for analysis quality; thinking
+      // tokens count toward max_tokens, so leave headroom above the ~6K JSON payload.
       max_tokens: 16000,
       system: 'You are a master Inner Vector coach. You give deeply personalized, rich analysis based on the Inner Vector model: 4 talent domains (Influence, Execution, Relationships, Thinking) with 34 talents total. Always respond with valid JSON only — no markdown fences, no text before or after.',
       messages: [{ role: 'user', content: prompt }],

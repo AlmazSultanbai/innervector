@@ -1,5 +1,6 @@
 import Anthropic from '@anthropic-ai/sdk';
 import { NextRequest, NextResponse } from 'next/server';
+import { AI_MODEL, NO_THINKING, firstText } from '@/lib/aiModel';
 import { PlanResult } from '@/lib/types';
 
 const client = new Anthropic();
@@ -84,16 +85,17 @@ Rules:
 - The journey should read like a story arc — early tasks feel like discovery, middle like tension, late like earned authority`;
 
     const message = await client.messages.create({
-      model: 'claude-sonnet-4-6',
+      model: AI_MODEL,
       max_tokens: 8192,
+      thinking: NO_THINKING,
       system: 'You are a master transformation coach and storyteller. You write like a novelist who happens to know CliftonStrengths deeply. Every task you design feels personal, vivid, and impossible to ignore. You never write generic advice. Always respond with valid JSON only — no markdown fences, no extra text.',
       messages: [{ role: 'user', content: prompt }],
     });
 
-    const content = message.content[0];
-    if (content.type !== 'text') return NextResponse.json({ error: 'Unexpected response type' }, { status: 500 });
+    const text = firstText(message.content);
+    if (text === null) return NextResponse.json({ error: 'Unexpected response type' }, { status: 500 });
 
-    const cleaned = content.text.trim().replace(/^```json\s*/i, '').replace(/^```\s*/i, '').replace(/\s*```$/i, '');
+    const cleaned = text.trim().replace(/^```json\s*/i, '').replace(/^```\s*/i, '').replace(/\s*```$/i, '');
     const result: PlanResult = JSON.parse(cleaned);
     return NextResponse.json(result);
   } catch (err) {

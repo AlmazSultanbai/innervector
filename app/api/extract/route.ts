@@ -1,5 +1,6 @@
 import Anthropic from '@anthropic-ai/sdk';
 import { NextRequest, NextResponse } from 'next/server';
+import { AI_MODEL, NO_THINKING, NO_THINKING_BETA, firstText } from '@/lib/aiModel';
 import { STRENGTH_NAMES } from '@/lib/strengths';
 import { createClient } from '@supabase/supabase-js';
 
@@ -98,30 +99,32 @@ Respond ONLY with a valid JSON object, no markdown fences:
       ];
     }
 
-    const model = 'claude-sonnet-4-6';
+    const model = AI_MODEL;
     const systemPrompt = 'You are a precise document parser. Extract CliftonStrengths theme names from Gallup reports in strict rank order. Respond with valid JSON only — no markdown, no explanation.';
 
     const message = isPdf
       ? await client.beta.messages.create({
           betas: ['pdfs-2024-09-25'],
           model,
-          max_tokens: 512,
+          max_tokens: 1024,
+          thinking: NO_THINKING_BETA,
           system: systemPrompt,
           messages: [{ role: 'user', content: messageContent as Anthropic.Beta.BetaContentBlockParam[] }],
         })
       : await client.messages.create({
           model,
-          max_tokens: 512,
+          max_tokens: 1024,
+          thinking: NO_THINKING,
           system: systemPrompt,
           messages: [{ role: 'user', content: messageContent }],
         });
 
-    const content = message.content[0];
-    if (content.type !== 'text') {
+    const text = firstText(message.content);
+    if (text === null) {
       return NextResponse.json({ error: 'Unexpected response from AI' }, { status: 500 });
     }
 
-    const cleaned = content.text.trim().replace(/^```json\s*/i, '').replace(/^```\s*/i, '').replace(/\s*```$/i, '');
+    const cleaned = text.trim().replace(/^```json\s*/i, '').replace(/^```\s*/i, '').replace(/\s*```$/i, '');
     const parsed = JSON.parse(cleaned);
     const extracted: string[] = parsed.strengths ?? [];
     const fullName: string = parsed.full_name ?? '';
